@@ -458,4 +458,70 @@ document.getElementById("restart").onclick = () => timeline.restart();
     const zip = new JSZip();
     Object.entries(template.files()).forEach(([name, code]) => zip.file(name, code));
     const blob = await zip.generateAsync({ type: "blob" });
-    const file
+    const file = new File([blob], template.name + ".zip", { type: "application/zip" });
+
+    /* hand the ZIP to Latrom's own Import ZIP */
+    const realClick = HTMLInputElement.prototype.click;
+    let input = null;
+    HTMLInputElement.prototype.click = function () {
+      if (this.type === "file") input = this;
+      else realClick.call(this);
+    };
+    try { zipRow.click(); }
+    finally { HTMLInputElement.prototype.click = realClick; }
+
+    if (!input) return alert("Could not reach Import ZIP.");
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function openSheet(zipRow) {
+    const box = document.createElement("dialog");
+    box.style.cssText = "position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:hidden!important;transform:none!important;animation:none!important";
+    const host = document.createElement("div");
+    host.style.cssText = "position:absolute;inset:0";
+    box.appendChild(host);
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>${CSS}</style><div class="root"><div class="dim"></div><div class="sheet">
+      <div class="head"><span>Create from Template</span><button class="x">✕</button></div>
+      <div class="body">${TEMPLATES.map((t, i) => `
+        <button class="item" data-i="${i}"><svg viewBox="0 0 64 64">${t.art}</svg>
+        <div><div class="name">${t.name}${t.badge ? `<span class="badge">${t.badge}</span>` : ""}</div>
+        <div class="text">${t.text}</div></div></button>`).join("")}
+      </div></div></div>`;
+    document.body.appendChild(box);
+    box.showModal();
+
+    const close = () => { box.close(); box.remove(); };
+    box.addEventListener("cancel", e => { e.preventDefault(); close(); });
+    root.querySelector(".x").onclick = close;
+    root.querySelector(".dim").onclick = close;
+    root.querySelectorAll(".item").forEach(b => b.onclick = () => {
+      close();
+      create(TEMPLATES[b.dataset.i], zipRow);
+    });
+  }
+
+  window.addEventListener("click", e => {
+    let row = e.composedPath()[0];
+    while (row && row.parentElement) {
+      const text = row.textContent;
+      const around = row.parentElement.textContent;
+      if (text.includes("From a template") && !text.includes("Import ZIP") && around.includes("Import ZIP")) {
+        const zipRow = [...row.parentElement.children].find(c => c.textContent.includes("Import ZIP"));
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        openSheet(zipRow);
+        return;
+      }
+      row = row.parentElement;
+    }
+  }, true);
+
+  if (typeof RELEASES !== "undefined") {
+    RELEASES[0].changes.push([RELEASES[0].changes[0][0], "Projects", "New templates: Snake, Python, Three.js, Phaser, React and more"]);
+  }
+})();
+// END OF TEMPLATES
