@@ -1,0 +1,14 @@
+{
+  "name": "Latrom",
+  "short_name": "Latrom",
+  "description": "A code editor for your phone and computer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#1f222a",
+  "icons": [
+    { "src": "icon.png", "sizes": "1254x1254", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "1254x1254", "type": "image/png", "purpose": "maskable" }
+  ]
+}
